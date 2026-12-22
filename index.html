@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Audio Float32 YIN Pitch Detector Demo — VocalSpark Open Source</title>
+  <meta name="description" content="Zero-dependency browser-local Float32 YIN vocal pitch detector (±1 cent) with Scientific, Japanese (mid2G/hiA), and Korean (2옥/3옥) notation by VocalSpark." />
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #080c17; color: #f8fafc; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 16px; box-sizing: border-box; }
+    .card { width: min(500px, 100%); padding: 28px; border-radius: 20px; background: #111827; border: 1px solid #334155; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+    .badge { display: inline-block; font-size: 12px; font-weight: 700; color: #38bdf8; background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.3); padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
+    .note { font-size: 64px; font-weight: 900; color: #38bdf8; margin: 12px 0 4px; letter-spacing: -1px; }
+    .sub { color: #94a3b8; font-size: 14px; line-height: 1.5; }
+    button { margin-top: 18px; padding: 12px 24px; border-radius: 12px; border: 0; font-weight: 700; cursor: pointer; background: #38bdf8; color: #080c17; font-size: 15px; }
+    button:hover { background: #7dd3fc; }
+    .links { margin-top: 22px; padding-top: 16px; border-top: 1px solid #1e293b; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; font-size: 13px; }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">MIT Open Source · 100% Browser-Local Audio</span>
+    <h1 style="margin:6px 0;font-size:22px">Float32 YIN Vocal Pitch Detector (±1¢)</h1>
+    <div id="note" class="note">--</div>
+    <div id="meta" class="sub">Click Start & sing a steady note (no audio leaves your browser)</div>
+    <button id="btn">Start Microphone</button>
+    <p class="sub" style="margin-top:20px">
+      Full 6-language real-time pitch monitor, vocal range test &amp; 3D warm-up coach:<br />
+      <a href="https://vocalspark.app/pitch-detector?utm_source=github_pages&utm_medium=demo&utm_campaign=yin_pitch_detector" target="_blank" rel="noopener"><strong>VocalSpark Free Online Pitch Detector →</strong></a>
+    </p>
+    <div class="links">
+      <a href="https://github.com/zhenghuiy/web-audio-yin-pitch-detector" target="_blank" rel="noopener">GitHub Source (TypeScript)</a>
+      <span>·</span>
+      <a href="https://vocalspark.app/vocal-range-test?utm_source=github_pages&utm_medium=demo&utm_campaign=yin_pitch_detector" target="_blank" rel="noopener">Vocal Range Test</a>
+      <span>·</span>
+      <a href="https://vocalspark.app/vocal-warm-up?utm_source=github_pages&utm_medium=demo&utm_campaign=yin_pitch_detector" target="_blank" rel="noopener">3D Vocal Warm-Up Studio</a>
+    </div>
+  </div>
+  <script>
+    const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const JP = ['lowlow','low','mid1','mid2','hi','hihi','hihihi'];
+    const KR = ['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'];
+    function detectYIN(buf, sr) {
+      let mean = 0; for (let i = 0; i < buf.length; i++) mean += buf[i]; mean /= buf.length;
+      let sumSq = 0; const c = new Float32Array(buf.length);
+      for (let i = 0; i < buf.length; i++) { c[i] = buf[i] - mean; sumSq += c[i] * c[i]; }
+      const db = 20 * Math.log10(Math.sqrt(sumSq / buf.length) + 1e-9);
+      if (db < -44) return null;
+      const maxTau = Math.min(Math.floor(c.length / 2), Math.floor(sr / 65));
+      const minTau = Math.max(2, Math.floor(sr / 1200));
+      const cmnd = new Float32Array(maxTau + 1); cmnd[0] = 1;
+      let run = 0; const win = c.length - maxTau;
+      for (let t = 1; t <= maxTau; t++) {
+        let s = 0; for (let j = 0; j < win; j++) { const d = c[j] - c[j + t]; s += d * d; }
+        run += s; cmnd[t] = run > 0 ? (s * t) / run : 1;
+      }
+      let tau = -1;
+      for (let t = minTau; t < maxTau; t++) {
+        if (cmnd[t] < 0.15) { while (t + 1 < maxTau && cmnd[t + 1] < cmnd[t]) t++; tau = t; break; }
+      }
+      if (tau < 0) return null;
+      let betterTau = tau;
+      if (tau > 1 && tau < maxTau - 1) {
+        const s0 = cmnd[tau - 1], s1 = cmnd[tau], s2 = cmnd[tau + 1];
+        const denom = 2 * (2 * s1 - s2 - s0);
+        if (Math.abs(denom) > 1e-9) betterTau = tau + (s2 - s0) / denom;
+      }
+      const hz = sr / betterTau;
+      const midi = 69 + 12 * Math.log2(hz / 440);
+      const n = Math.round(midi), cents = Math.round((midi - n) * 100);
+      const pc = ((n % 12) + 12) % 12;
+      const oct = Math.floor(n / 12) - 1;
+      const name = NOTES[pc] + oct;
+      const jp = JP[Math.max(0, Math.min(6, Math.floor((n - 21) / 12)))] + NOTES[pc];
+      const kr = `${Math.max(0, oct - 2)}옥타브 ${KR[pc]}`;
+      return { hz, name, cents, jp, kr };
+    }
+    document.getElementById('btn').onclick = async () => {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const ctx = new AudioContext();
+      const an = ctx.createAnalyser(); an.fftSize = 2048;
+      ctx.createMediaStreamSource(stream).connect(an);
+      const buf = new Float32Array(an.fftSize);
+      document.getElementById('btn').textContent = 'Listening...';
+      (function loop() {
+        an.getFloatTimeDomainData(buf);
+        const r = detectYIN(buf, ctx.sampleRate);
+        if (r) {
+          document.getElementById('note').textContent = r.name;
+          document.getElementById('meta').textContent = `${r.hz.toFixed(1)} Hz · ${r.cents >= 0 ? '+' : ''}${r.cents}¢ · JP: ${r.jp} · KR: ${r.kr}`;
+        }
+        requestAnimationFrame(loop);
+      })();
+    };
+  </script>
+</body>
+</html>
