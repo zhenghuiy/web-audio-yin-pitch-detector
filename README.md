@@ -1,5 +1,7 @@
 # web-audio-yin-pitch-detector
 
+> **Live Browser Demo (GitHub Pages):** https://zhenghuiy.github.io/web-audio-yin-pitch-detector/
+
 Zero-dependency, browser-local **Float32 YIN vocal pitch detector** (±1 cent accuracy) with built-in **International (`C4–A4`)**, **Japanese Karaoke (`mid2G / hiA / hiC`)**, and **Korean Octave (`2옥 솔 / 3옥 도`)** note conversion.
 
 > Live production tools powered by this acoustic architecture: **[VocalSpark Free Browser Vocal Studio](https://vocalspark.app/?utm_source=github&utm_medium=readme&utm_campaign=yin_pitch_detector)**
