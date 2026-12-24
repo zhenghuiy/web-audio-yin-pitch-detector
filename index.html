@@ -3,44 +3,89 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Web Audio Float32 YIN Pitch Detector Demo — VocalSpark Open Source</title>
-  <meta name="description" content="Zero-dependency browser-local Float32 YIN vocal pitch detector (±1 cent) with Scientific, Japanese (mid2G/hiA), and Korean (2옥/3옥) notation by VocalSpark." />
+  <title>Web Audio Float32 YIN Pitch Detector & JP/KR Notation Demo — VocalSpark Open Source</title>
+  <meta name="description" content="Zero-dependency browser-local Float32 YIN vocal pitch detector (±1 cent) with interactive Scientific (C4), Japanese (mid2G/hiA/hiD), and Korean (2옥/3옥) karaoke notation & key-shift converter by VocalSpark." />
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #080c17; color: #f8fafc; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 16px; box-sizing: border-box; }
-    .card { width: min(500px, 100%); padding: 28px; border-radius: 20px; background: #111827; border: 1px solid #334155; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
-    .badge { display: inline-block; font-size: 12px; font-weight: 700; color: #38bdf8; background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.3); padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
-    .note { font-size: 64px; font-weight: 900; color: #38bdf8; margin: 12px 0 4px; letter-spacing: -1px; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #080c17; color: #f8fafc; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+    .stack { width: min(560px, 100%); display: grid; gap: 18px; }
+    .card { padding: 26px; border-radius: 20px; background: #111827; border: 1px solid #334155; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+    .badge { display: inline-block; font-size: 12px; font-weight: 700; color: #38efdb; background: rgba(56,239,219,.12); border: 1px solid rgba(56,239,219,.3); padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
+    .note { font-size: 62px; font-weight: 900; color: #49ffbc; margin: 10px 0 4px; letter-spacing: -1px; }
     .sub { color: #94a3b8; font-size: 14px; line-height: 1.5; }
-    button { margin-top: 18px; padding: 12px 24px; border-radius: 12px; border: 0; font-weight: 700; cursor: pointer; background: #38bdf8; color: #080c17; font-size: 15px; }
-    button:hover { background: #7dd3fc; }
-    .links { margin-top: 22px; padding-top: 16px; border-top: 1px solid #1e293b; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; font-size: 13px; }
-    a { color: #38bdf8; text-decoration: none; }
+    button { margin-top: 14px; padding: 12px 24px; border-radius: 12px; border: 0; font-weight: 700; cursor: pointer; background: linear-gradient(90deg,#49ffbc,#38efdb); color: #080c17; font-size: 15px; }
+    button:hover { opacity: 0.92; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .pill { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 10px; }
+    .pill small { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
+    .pill strong { font-size: 17px; color: #fff; }
+    input[type="range"] { width: 100%; accent-color: #38efdb; margin-top: 10px; }
+    .links { margin-top: 20px; padding-top: 16px; border-top: 1px solid #1e293b; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; font-size: 13px; }
+    a { color: #38efdb; text-decoration: none; }
     a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <span class="badge">MIT Open Source · 100% Browser-Local Audio</span>
-    <h1 style="margin:6px 0;font-size:22px">Float32 YIN Vocal Pitch Detector (±1¢)</h1>
-    <div id="note" class="note">--</div>
-    <div id="meta" class="sub">Click Start & sing a steady note (no audio leaves your browser)</div>
-    <button id="btn">Start Microphone</button>
-    <p class="sub" style="margin-top:20px">
-      Full 6-language real-time pitch monitor, vocal range test &amp; 3D warm-up coach:<br />
-      <a href="https://vocalspark.app/pitch-detector?utm_source=github_pages&utm_medium=demo&utm_campaign=yin_pitch_detector" target="_blank" rel="noopener"><strong>VocalSpark Free Online Pitch Detector →</strong></a>
-    </p>
-    <div class="links">
-      <a href="https://github.com/zhenghuiy/web-audio-yin-pitch-detector" target="_blank" rel="noopener">GitHub Source (TypeScript)</a>
-      <span>·</span>
-      <a href="https://vocalspark.app/vocal-range-test?utm_source=github_pages&utm_medium=demo&utm_campaign=yin_pitch_detector" target="_blank" rel="noopener">Vocal Range Test</a>
-      <span>·</span>
-      <a href="https://vocalspark.app/vocal-warm-up?utm_source=github_pages&utm_medium=demo&utm_campaign=yin_pitch_detector" target="_blank" rel="noopener">3D Vocal Warm-Up Studio</a>
+  <div class="stack">
+    <div class="card">
+      <span class="badge">MIT Open Source v1.2 · 100% Browser-Local Audio</span>
+      <h1 style="margin:6px 0;font-size:22px">Float32 YIN Vocal Pitch Detector (±1¢)</h1>
+      <div id="note" class="note">--</div>
+      <div id="meta" class="sub">Click Start &amp; sing a steady note (no audio leaves your browser)</div>
+      <button id="btn">Start Microphone</button>
+    </div>
+
+    <div class="card">
+      <span class="badge">Scientific ↔ Japanese (mid2G/hiA) ↔ Korean (2옥/3옥)</span>
+      <h2 style="margin:4px 0 8px;font-size:18px">Interactive Vocal Notation Converter</h2>
+      <input id="midiSlider" type="range" min="40" max="84" value="69" />
+      <div class="grid">
+        <div class="pill"><small>Scientific / Hz</small><strong id="convSci">A4 (440.0 Hz)</strong></div>
+        <div class="pill"><small>Japanese (日本)</small><strong id="convJp" style="color:#38efdb">hiA</strong></div>
+        <div class="pill"><small>Korean (한국)</small><strong id="convKr" style="color:#ffda52">2옥타브 라</strong></div>
+      </div>
+      <p class="sub" style="margin-top:16px">
+        Try all 11 free zero-login vocal tools (Range, ±1¢ Pitch, Rhythm BPM Test, Vocal Piano &amp; 3D Warm-Ups):<br />
+        <a href="https://vocalspark.app/pitch-detector?utm_source=github_pages&utm_medium=demo&utm_campaign=yin_pitch_detector" target="_blank" rel="noopener"><strong>Open VocalSpark Free Browser Vocal Lab →</strong></a>
+      </p>
+      <div class="links">
+        <a href="https://github.com/zhenghuiy/web-audio-yin-pitch-detector" target="_blank" rel="noopener">GitHub Source (TS)</a>
+        <span>·</span>
+        <a href="https://vocalspark.app/vocal-range-test?utm_source=github_pages&utm_medium=demo&utm_campaign=yin_pitch_detector" target="_blank" rel="noopener">Vocal Range Test</a>
+        <span>·</span>
+        <a href="https://vocalspark.app/rhythm-test?utm_source=github_pages&utm_medium=demo&utm_campaign=yin_pitch_detector" target="_blank" rel="noopener">Rhythm &amp; BPM Test</a>
+        <span>·</span>
+        <a href="https://vocalspark.app/vocal-piano?utm_source=github_pages&utm_medium=demo&utm_campaign=yin_pitch_detector" target="_blank" rel="noopener">Vocal Practice Piano</a>
+        <span>·</span>
+        <a href="https://vocalspark.app/research/vocal-range-benchmarks-2026?utm_source=github_pages&utm_medium=demo&utm_campaign=yin_pitch_detector" target="_blank" rel="noopener">2026 Benchmarks</a>
+      </div>
     </div>
   </div>
+
   <script>
     const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
     const JP = ['lowlow','low','mid1','mid2','hi','hihi','hihihi'];
     const KR = ['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'];
+
+    function formatMidi(n) {
+      const pc = ((n % 12) + 12) % 12;
+      const oct = Math.floor(n / 12) - 1;
+      const hz = 440 * Math.pow(2, (n - 69) / 12);
+      const sci = NOTES[pc] + oct;
+      const jp = JP[Math.max(0, Math.min(6, Math.floor((n - 21) / 12)))] + NOTES[pc];
+      const kr = `${Math.max(0, Math.floor(n / 12) - 3)}옥타브 ${KR[pc]}`;
+      return { sci, hz, jp, kr };
+    }
+
+    const slider = document.getElementById('midiSlider');
+    function updateConverter() {
+      const info = formatMidi(Number(slider.value));
+      document.getElementById('convSci').textContent = `${info.sci} (${info.hz.toFixed(1)} Hz)`;
+      document.getElementById('convJp').textContent = info.jp;
+      document.getElementById('convKr').textContent = info.kr;
+    }
+    slider.addEventListener('input', updateConverter);
+    updateConverter();
+
     function detectYIN(buf, sr) {
       let mean = 0; for (let i = 0; i < buf.length; i++) mean += buf[i]; mean /= buf.length;
       let sumSq = 0; const c = new Float32Array(buf.length);
@@ -69,13 +114,10 @@
       const hz = sr / betterTau;
       const midi = 69 + 12 * Math.log2(hz / 440);
       const n = Math.round(midi), cents = Math.round((midi - n) * 100);
-      const pc = ((n % 12) + 12) % 12;
-      const oct = Math.floor(n / 12) - 1;
-      const name = NOTES[pc] + oct;
-      const jp = JP[Math.max(0, Math.min(6, Math.floor((n - 21) / 12)))] + NOTES[pc];
-      const kr = `${Math.max(0, oct - 2)}옥타브 ${KR[pc]}`;
-      return { hz, name, cents, jp, kr };
+      const info = formatMidi(n);
+      return { hz, name: info.sci, cents, jp: info.jp, kr: info.kr };
     }
+
     document.getElementById('btn').onclick = async () => {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const ctx = new AudioContext();
